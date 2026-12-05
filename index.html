@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101a32">
+<title>AI YouTube Manager</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#172033;font:15px system-ui,Arial,sans-serif}
+header{background:linear-gradient(135deg,#101a32,#263f78);color:white;padding:24px 18px 20px;border-radius:0 0 22px 22px}
+h1{font-size:23px;margin:0 0 5px}.sub{color:#d4def3;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px}.card{background:#fff;border:1px solid #e2e7f0;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 3px 12px #1720330a}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f1f5ff;border-radius:12px;padding:12px 8px;text-align:center}.stat b{display:block;font-size:21px;color:#244fc2}.stat span{font-size:11px;color:#68758d}
+label{display:block;font-weight:650;font-size:13px;margin:12px 0 5px}input,textarea,select{width:100%;border:1px solid #ccd5e4;border-radius:10px;padding:12px;font:inherit;background:white;color:#172033}textarea{min-height:120px;resize:vertical}
+button{border:0;background:#2858d7;color:#fff;padding:12px 15px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer}button.secondary{background:#e9eef8;color:#1b2b4b}button.red{background:#a72f3a}.full{width:100%;margin-top:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pill{font-size:11px;background:#eef2fa;color:#465571;border-radius:20px;padding:5px 9px}.draft{border-top:1px solid #e9edf4;padding:14px 0}.draft h3{font-size:16px;margin:0 0 5px}.muted{color:#718098;font-size:12px}.script{white-space:pre-wrap;background:#f7f8fb;padding:10px;border-radius:9px;font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}nav a{color:white;text-decoration:none;background:#ffffff20;padding:7px 10px;border-radius:8px;font-size:12px}
+.note{background:#fff8e8;border:1px solid #f1dfb7;border-radius:12px;padding:12px;font-size:13px;line-height:1.5}
+footer{text-align:center;color:#8190a7;font-size:11px;padding:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🤖 AI YouTube Manager</h1>
+  <div class="sub">Amazing Facts & Discoveries · Mobile Shorts Studio</div>
+  <nav><a href="#new">New draft</a><a href="#queue">Approval queue</a><a href="#setup">How it works</a></nav>
+</header>
+<main>
+  <section class="card">
+    <div class="row" style="justify-content:space-between"><b>Today's workspace</b><span class="pill">Phase 1 · Mobile</span></div>
+    <div class="grid" style="margin-top:13px">
+      <div class="stat"><b id="total">0</b><span>Saved drafts</span></div>
+      <div class="stat"><b id="pending">0</b><span>Need review</span></div>
+      <div class="stat"><b id="approved">0</b><span>Approved</span></div>
+    </div>
+    <p class="muted">Target: 3 Shorts daily · 30–60 seconds · English voice + English text</p>
+  </section>
+
+  <section class="card" id="new">
+    <h2 style="font-size:18px;margin:0">＋ Create a Short draft</h2>
+    <form id="draftForm">
+      <label for="topic">Fact / topic</label>
+      <input id="topic" required placeholder="Example: Why do we see lightning before thunder?">
+      <label for="title">YouTube title</label>
+      <input id="title" required maxlength="100" placeholder="A surprising science fact!">
+      <label for="script">English voice script (30–60 seconds)</label>
+      <textarea id="script" required placeholder="Write a clear, original narration here..."></textarea>
+      <label for="description">Description and source links</label>
+      <textarea id="description" placeholder="Add a short description and reliable sources to verify the fact."></textarea>
+      <button class="full" type="submit">Save draft for my approval</button>
+    </form>
+  </section>
+
+  <section class="card" id="queue">
+    <div class="row" style="justify-content:space-between"><h2 style="font-size:18px;margin:0">Approval queue</h2><button class="secondary" id="export">Export backup</button></div>
+    <div id="draftList" style="margin-top:10px"><p class="muted">No drafts yet. Create your first Short above.</p></div>
+  </section>
+
+  <section class="card" id="setup">
+    <h2 style="font-size:18px;margin:0 0 8px">What this mobile app does today</h2>
+    <ul style="padding-left:20px;line-height:1.7">
+      <li>Saves topic, title, script and source notes on this device/browser.</li>
+      <li>Lets you mark drafts approved or rejected.</li>
+      <li>Exports a JSON backup you can keep.</li>
+      <li>Can be added to your Android Home Screen after hosting.</li>
+    </ul>
+    <div class="note"><b>Important:</b> This is the mobile dashboard prototype. It does not yet research facts, generate AI voice/video, or upload to YouTube. Approval here is only a review status. Those integrations will be added in later stages, with your explicit approval before publishing.</div>
+  </section>
+</main>
+<footer>Keep this page private on your own device. Do not add API keys or YouTube passwords to this front-end app.</footer>
+<script>
+const KEY='aym_mobile_drafts_v1';
+const $=id=>document.getElementById(id);
+let drafts=[];
+try{drafts=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){drafts=[]}
+function save(){localStorage.setItem(KEY,JSON.stringify(drafts));render()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ $('total').textContent=drafts.length;
+ $('pending').textContent=drafts.filter(d=>d.status==='Needs review').length;
+ $('approved').textContent=drafts.filter(d=>d.status==='Approved').length;
+ if(!drafts.length){$('draftList').innerHTML='<p class="muted">No drafts yet. Create your first Short above.</p>';return}
+ $('draftList').innerHTML=drafts.slice().reverse().map(d=>`
+ <article class="draft">
+  <div class="row" style="justify-content:space-between"><h3>${esc(d.title)}</h3><span class="pill">${esc(d.status)}</span></div>
+  <div class="muted">Topic: ${esc(d.topic)} · ${new Date(d.created).toLocaleString()}</div>
+  <details style="margin-top:10px"><summary>View script and source notes</summary>
+   <p><b>Script</b></p><div class="script">${esc(d.script)}</div>
+   <p><b>Description / sources</b></p><div class="script">${esc(d.description||'No notes added')}</div>
+  </details>
+  <div class="row" style="margin-top:10px">
+   <button onclick="setStatus('${d.id}','Approved')">Approve</button>
+   <button class="secondary" onclick="setStatus('${d.id}','Rejected')">Reject</button>
+   <button class="red" onclick="removeDraft('${d.id}')">Delete</button>
+  </div>
+ </article>`).join('');
+}
+window.setStatus=(id,status)=>{const d=drafts.find(x=>x.id===id);if(d){d.status=status;save()}};
+window.removeDraft=id=>{if(confirm('Delete this draft?')){drafts=drafts.filter(x=>x.id!==id);save()}};
+$('draftForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ drafts.push({id:String(Date.now()),topic:$('topic').value.trim(),title:$('title').value.trim(),script:$('script').value.trim(),description:$('description').value.trim(),status:'Needs review',created:new Date().toISOString()});
+ save();e.target.reset();location.hash='#queue';
+});
+$('export').addEventListener('click',()=>{
+ const blob=new Blob([JSON.stringify(drafts,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='youtube-manager-backup.json';a.click();URL.revokeObjectURL(a.href);
+});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body></html>
